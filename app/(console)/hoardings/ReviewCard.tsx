@@ -71,7 +71,7 @@ export default function ReviewCard({ hoarding: h }: { hoarding: AdminHoarding })
           <div className="flex gap-1.5 overflow-x-auto">
             {h.photos.map((url, i) => (
               <button
-                key={url}
+                key={`${i}-${url}`}
                 onClick={() => setShown(i)}
                 className="shrink-0 w-14 aspect-[4/3] rounded-md overflow-hidden"
                 style={{
