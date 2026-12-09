@@ -5,10 +5,12 @@ import { errorMessage } from '@/lib/meta';
 import AddHoarding from './AddHoarding';
 import HoardingCard from './HoardingCard';
 import ReviewCard from './ReviewCard';
-import type { AdminHoarding, HoardingStats } from './types';
+import VendorRow from './VendorRow';
+import type { AdminHoarding, HoardingStats, HoardingVendorProfile } from './types';
 
 export default async function HoardingsPage() {
   let hoardings: AdminHoarding[] = [];
+  let vendors: HoardingVendorProfile[] = [];
   let stats: HoardingStats | null = null;
   let error: string | null = null;
 
@@ -16,12 +18,16 @@ export default async function HoardingsPage() {
     const data = await adminFetch<{
       hoardings: AdminHoarding[];
       stats: HoardingStats;
+      vendors?: HoardingVendorProfile[];
     }>('/admin/hoardings');
     hoardings = data.hoardings || [];
+    vendors = data.vendors || [];
     stats = data.stats;
   } catch (err) {
     error = errorMessage(err);
   }
+
+  const newVendors = vendors.filter((v) => v.status === 'pending');
 
   // Vendors' listings waiting for the team, oldest first so none sit forever
   const waiting = hoardings
@@ -43,8 +49,9 @@ export default async function HoardingsPage() {
           <h1 className="t-display">Hoardings</h1>
           <p className="t-body mt-1.5">
             What customers see under Offline Marketing → Hoardings in the
-            app. Changes show there straight away. Listings Lasan Hub
-            vendors send in wait here until you approve them.
+            app. Changes show there straight away. Hoarding vendors who
+            sign up on Lasan Hub, and the listings they send in, wait here
+            until you approve them.
           </p>
         </div>
         <AddHoarding />
@@ -52,7 +59,7 @@ export default async function HoardingsPage() {
 
       {stats && (
         <div
-          className="grid grid-cols-2 lg:grid-cols-4 gap-3 rise"
+          className="grid grid-cols-2 lg:grid-cols-5 gap-3 rise"
           style={{ animationDelay: '0.05s' }}
         >
           <StatCard
@@ -60,7 +67,14 @@ export default async function HoardingsPage() {
             value={stats.pending}
             accent="var(--warn)"
             urgent={stats.pending > 0}
-            sub="From Lasan Hub vendors"
+            sub="Hoardings from vendors"
+          />
+          <StatCard
+            label="New vendors"
+            value={stats.vendors_pending ?? 0}
+            accent="var(--role-vendor)"
+            urgent={(stats.vendors_pending ?? 0) > 0}
+            sub={`${stats.vendors ?? 0} hoarding vendor${stats.vendors === 1 ? '' : 's'} in all`}
           />
           <StatCard label="Live in app" value={stats.live} accent="var(--good)" />
           <StatCard label="Available now" value={stats.available} accent="var(--brand)" />
@@ -70,17 +84,22 @@ export default async function HoardingsPage() {
 
       {error && <LoadError message={error} />}
 
+      {/* New sign-ups first — a vendor approved here can then be trusted
+          on their listings below */}
+      {newVendors.length > 0 && (
+        <section className="rise" style={{ animationDelay: '0.07s' }}>
+          <SectionTitle label="New hoarding vendors" count={newVendors.length} warn />
+          <div className="card overflow-hidden divide-line">
+            {newVendors.map((v) => (
+              <VendorRow key={v.id} vendor={v} />
+            ))}
+          </div>
+        </section>
+      )}
+
       {waiting.length > 0 && (
         <section className="rise" style={{ animationDelay: '0.08s' }}>
-          <div className="flex items-center gap-3 mb-3">
-            <span className="t-label" style={{ color: 'var(--warn)' }}>
-              Waiting for review
-            </span>
-            <span className="t-num text-[11px]" style={{ color: 'var(--text-faint)' }}>
-              {waiting.length}
-            </span>
-            <span className="flex-1 h-px" style={{ background: 'var(--line)' }} />
-          </div>
+          <SectionTitle label="Hoardings waiting for review" count={waiting.length} warn />
 
           <div className="grid xl:grid-cols-2 gap-3">
             {waiting.map((h) => (
@@ -116,6 +135,45 @@ export default async function HoardingsPage() {
           </div>
         </section>
       ))}
+
+      {/* Everyone already decided on — to pause, re-approve or call */}
+      {vendors.length > newVendors.length && (
+        <section className="rise" style={{ animationDelay: '0.15s' }}>
+          <SectionTitle
+            label="Hoarding vendors"
+            count={vendors.length - newVendors.length}
+          />
+          <div className="card overflow-hidden divide-line">
+            {vendors
+              .filter((v) => v.status !== 'pending')
+              .map((v) => (
+                <VendorRow key={v.id} vendor={v} />
+              ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function SectionTitle({
+  label,
+  count,
+  warn,
+}: {
+  label: string;
+  count: number;
+  warn?: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-3 mb-3">
+      <span className="t-label" style={warn ? { color: 'var(--warn)' } : undefined}>
+        {label}
+      </span>
+      <span className="t-num text-[11px]" style={{ color: 'var(--text-faint)' }}>
+        {count}
+      </span>
+      <span className="flex-1 h-px" style={{ background: 'var(--line)' }} />
     </div>
   );
 }

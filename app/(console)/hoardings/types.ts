@@ -51,6 +51,32 @@ export type HoardingStats = {
   /** Vendor listings waiting for the team */
   pending: number;
   cities: number;
+  /** Lasan Hub vendors who picked Hoardings */
+  vendors: number;
+  /** Of those, sign-ups waiting for the team */
+  vendors_pending: number;
+};
+
+/**
+ * A Lasan Hub vendor who picked Hoardings. Their sign-up is reviewed
+ * here rather than on the Lasan Hub page.
+ */
+export type HoardingVendorProfile = {
+  id: string;
+  name: string;
+  phone: string;
+  email: string | null;
+  photo_url: string | null;
+  company_name: string | null;
+  city: string | null;
+  bio: string | null;
+  status: 'pending' | 'approved' | 'rejected' | 'paused';
+  review_note: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  /** How many hoardings they've listed, and how many are live */
+  listings: number;
+  live_listings: number;
 };
 
 /** The choices the form offers; the backend accepts any short text */
