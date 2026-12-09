@@ -6,6 +6,7 @@ import Dialog from '@/components/Dialog';
 import { errorMessage } from '@/lib/meta';
 import {
   type AdminHoarding,
+  type HoardingStatus,
   MEDIA_TYPES,
   ILLUMINATION,
 } from './types';
@@ -102,7 +103,7 @@ export default function HoardingForm({ hoarding: h, onClose }: Props) {
   const [availableFrom, setAvailableFrom] = useState(h?.available_from ?? '');
   const [description, setDescription] = useState(h?.description ?? '');
   const [photos, setPhotos] = useState<string[]>(h?.photos ?? []);
-  const [status, setStatus] = useState<'live' | 'hidden'>(h?.status ?? 'live');
+  const [status, setStatus] = useState<HoardingStatus>(h?.status ?? 'live');
 
   const [uploading, setUploading] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -183,7 +184,9 @@ export default function HoardingForm({ hoarding: h, onClose }: Props) {
         availableFrom: availability === 'booked' ? availableFrom || null : null,
         description,
         photos,
-        status,
+        // Only when it changed — re-saving a vendor's listing mustn't
+        // approve it, and sending one back goes through Reject
+        ...(!h || status !== h.status ? { status } : {}),
       };
 
       const res = await fetch(
@@ -471,10 +474,17 @@ export default function HoardingForm({ hoarding: h, onClose }: Props) {
             <select
               className="field"
               value={status}
-              onChange={(e) => setStatus(e.target.value as 'live' | 'hidden')}
+              onChange={(e) => setStatus(e.target.value as HoardingStatus)}
             >
               <option value="live">Live</option>
               <option value="hidden">Hidden</option>
+              {/* A vendor's listing keeps its review state unless changed */}
+              {h?.status === 'pending' && (
+                <option value="pending">Waiting for review</option>
+              )}
+              {h?.status === 'rejected' && (
+                <option value="rejected">Sent back to vendor</option>
+              )}
             </select>
           </Field>
         </section>

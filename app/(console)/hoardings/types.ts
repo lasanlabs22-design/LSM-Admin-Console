@@ -20,16 +20,36 @@ export type AdminHoarding = {
   available_from: string | null;
   photos: string[];
   description: string | null;
-  status: 'live' | 'hidden';
+  /** pending and rejected only happen to listings vendors sent in */
+  status: HoardingStatus;
   sort_order: number;
   created_at: string;
   updated_at: string;
+  /** Null for the team's own listings */
+  vendor_id: string | null;
+  /** Why it was sent back to the vendor */
+  review_note: string | null;
+  /** Who sent it in from Lasan Hub */
+  vendor: HoardingVendor | null;
+};
+
+export type HoardingStatus = 'live' | 'hidden' | 'pending' | 'rejected';
+
+export type HoardingVendor = {
+  id: string;
+  name: string;
+  company_name: string | null;
+  phone: string;
+  /** Their Lasan Hub profile's own review state */
+  status: 'pending' | 'approved' | 'rejected' | 'paused';
 };
 
 export type HoardingStats = {
   total: number;
   live: number;
   available: number;
+  /** Vendor listings waiting for the team */
+  pending: number;
   cities: number;
 };
 

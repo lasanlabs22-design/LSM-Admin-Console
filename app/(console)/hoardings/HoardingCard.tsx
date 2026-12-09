@@ -17,11 +17,15 @@ export default function HoardingCard({ hoarding: h }: { hoarding: AdminHoarding 
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const isLive = h.status === 'live';
+  const isRejected = h.status === 'rejected';
   const isBooked = h.availability === 'booked';
   const size = sizeLabel(h);
 
+  const [error, setError] = useState('');
+
   const patch = async (body: Record<string, unknown>) => {
     setBusy(true);
+    setError('');
     try {
       const res = await fetch(`/api/hoardings/${h.id}`, {
         method: 'PATCH',
@@ -29,6 +33,12 @@ export default function HoardingCard({ hoarding: h }: { hoarding: AdminHoarding 
         body: JSON.stringify(body),
       });
       if (res.ok) router.refresh();
+      else {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || 'Could not update');
+      }
+    } catch {
+      setError('Could not reach the server');
     } finally {
       setBusy(false);
     }
@@ -66,7 +76,8 @@ export default function HoardingCard({ hoarding: h }: { hoarding: AdminHoarding 
             <span className="pill-dot" />
             {isBooked ? 'Booked' : 'Available'}
           </span>
-          {!isLive && <span className="pill pill-mute">Hidden</span>}
+          {h.status === 'hidden' && <span className="pill pill-mute">Hidden</span>}
+          {isRejected && <span className="pill pill-bad">Sent back</span>}
         </div>
 
         {h.photos.length > 1 && (
@@ -84,6 +95,21 @@ export default function HoardingCard({ hoarding: h }: { hoarding: AdminHoarding 
         <div className="t-meta mt-1">
           {h.area}, {h.city}
         </div>
+
+        {h.vendor && (
+          <div className="t-meta mt-1 truncate" style={{ fontSize: 11.5 }}>
+            Vendor: {h.vendor.company_name || h.vendor.name} · +91 {h.vendor.phone}
+          </div>
+        )}
+
+        {isRejected && h.review_note && (
+          <div
+            className="text-[12px] rounded-lg px-2.5 py-2 mt-2"
+            style={{ background: 'var(--bad-soft)', color: 'var(--text-muted)' }}
+          >
+            Waiting on the vendor: {h.review_note}
+          </div>
+        )}
 
         <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2 text-[12px]" style={{ color: 'var(--text-muted)' }}>
           <span>{h.media_type}</span>
@@ -109,6 +135,12 @@ export default function HoardingCard({ hoarding: h }: { hoarding: AdminHoarding 
           )}
         </div>
 
+        {error && (
+          <p className="text-[12px] mt-2" style={{ color: 'var(--bad)' }}>
+            {error}
+          </p>
+        )}
+
         {/* Actions */}
         <div className="grid grid-cols-2 gap-1.5 mt-3">
           <button onClick={() => setEditing(true)} disabled={busy} className="btn btn-ghost" style={SMALL}>
@@ -132,7 +164,7 @@ export default function HoardingCard({ hoarding: h }: { hoarding: AdminHoarding 
             disabled={busy}
             className="btn btn-ghost" style={SMALL}
           >
-            {isLive ? 'Hide from app' : 'Show in app'}
+            {isLive ? 'Hide from app' : isRejected ? 'Approve anyway' : 'Show in app'}
           </button>
           <button
             onClick={() => setConfirmDelete(true)}

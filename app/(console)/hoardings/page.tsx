@@ -4,6 +4,7 @@ import StatCard from '@/components/StatCard';
 import { errorMessage } from '@/lib/meta';
 import AddHoarding from './AddHoarding';
 import HoardingCard from './HoardingCard';
+import ReviewCard from './ReviewCard';
 import type { AdminHoarding, HoardingStats } from './types';
 
 export default async function HoardingsPage() {
@@ -22,9 +23,15 @@ export default async function HoardingsPage() {
     error = errorMessage(err);
   }
 
-  // Grouped by city, the way the app offers them
+  // Vendors' listings waiting for the team, oldest first so none sit forever
+  const waiting = hoardings
+    .filter((h) => h.status === 'pending')
+    .sort((a, b) => a.updated_at.localeCompare(b.updated_at));
+
+  // Everything else, grouped by city, the way the app offers them
   const byCity = new Map<string, AdminHoarding[]>();
   for (const h of hoardings) {
+    if (h.status === 'pending') continue;
     if (!byCity.has(h.city)) byCity.set(h.city, []);
     byCity.get(h.city)!.push(h);
   }
@@ -36,7 +43,8 @@ export default async function HoardingsPage() {
           <h1 className="t-display">Hoardings</h1>
           <p className="t-body mt-1.5">
             What customers see under Offline Marketing → Hoardings in the
-            app. Changes show there straight away.
+            app. Changes show there straight away. Listings Lasan Hub
+            vendors send in wait here until you approve them.
           </p>
         </div>
         <AddHoarding />
@@ -47,14 +55,40 @@ export default async function HoardingsPage() {
           className="grid grid-cols-2 lg:grid-cols-4 gap-3 rise"
           style={{ animationDelay: '0.05s' }}
         >
+          <StatCard
+            label="Waiting for review"
+            value={stats.pending}
+            accent="var(--warn)"
+            urgent={stats.pending > 0}
+            sub="From Lasan Hub vendors"
+          />
           <StatCard label="Live in app" value={stats.live} accent="var(--good)" />
           <StatCard label="Available now" value={stats.available} accent="var(--brand)" />
           <StatCard label="Cities" value={stats.cities} accent="var(--accent)" />
-          <StatCard label="All listings" value={stats.total} accent="var(--neutral)" />
         </div>
       )}
 
       {error && <LoadError message={error} />}
+
+      {waiting.length > 0 && (
+        <section className="rise" style={{ animationDelay: '0.08s' }}>
+          <div className="flex items-center gap-3 mb-3">
+            <span className="t-label" style={{ color: 'var(--warn)' }}>
+              Waiting for review
+            </span>
+            <span className="t-num text-[11px]" style={{ color: 'var(--text-faint)' }}>
+              {waiting.length}
+            </span>
+            <span className="flex-1 h-px" style={{ background: 'var(--line)' }} />
+          </div>
+
+          <div className="grid xl:grid-cols-2 gap-3">
+            {waiting.map((h) => (
+              <ReviewCard key={h.id} hoarding={h} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {!error && hoardings.length === 0 && (
         <div className="card p-12 text-center rise">
