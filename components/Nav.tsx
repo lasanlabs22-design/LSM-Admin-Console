@@ -43,6 +43,13 @@ const LINKS = [
     ),
   },
   {
+    href: '/local',
+    label: 'Local',
+    icon: (
+      <path d="M20 4H4v2h16V4Zm1 10v-2l-1-5H4l-1 5v2h1v6h10v-6h4v6h2v-6h1Zm-9 4H6v-4h6v4Z" />
+    ),
+  },
+  {
     href: '/influencers',
     label: 'Lasan Hub',
     icon: (
@@ -65,6 +72,7 @@ const PRIMARY = LINKS.filter((l) => PRIMARY_HREFS.includes(l.href));
 const HINTS: Record<string, string> = {
   '/vibes': 'Reels, uploads and posting access',
   '/hoardings': 'Listings shown in the app, by city',
+  '/local': 'Businesses listed in the Local tab',
   '/contacts': 'Everyone registered on Lasan Mart',
 };
 const SECONDARY = LINKS.filter((l) => !PRIMARY_HREFS.includes(l.href)).map(
