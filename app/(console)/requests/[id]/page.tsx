@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { adminFetch, AdminRequest } from '@/lib/api';
 import {
   requestTypeMeta,
+  isRegistration,
   errorMessage,
   formatDateTime,
   timeAgo,
@@ -58,6 +59,11 @@ export default async function RequestDetailPage({
   const r = request;
   const type = requestTypeMeta(r);
 
+  // Back to the list it was opened from
+  const back = isRegistration(r)
+    ? { href: '/registrations', label: 'Back to registrations' }
+    : { href: '/requests', label: 'Back to requests' };
+
   const detailEntries = r.details
     ? Object.entries(r.details).filter(
         ([, v]) => v !== null && v !== undefined && v !== ''
@@ -67,14 +73,14 @@ export default async function RequestDetailPage({
   return (
     <div className="space-y-4">
       <Link
-        href="/requests"
+        href={back.href}
         className="inline-flex items-center gap-1.5 text-[13px] transition hover:opacity-70 rise"
         style={{ color: 'var(--text-faint)' }}
       >
         <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
           <path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20v-2Z" />
         </svg>
-        Back to requests
+        {back.label}
       </Link>
 
       {/* Header */}

@@ -35,10 +35,23 @@ export const TYPE_META: Record<
 };
 
 /**
- * The app sends freelancer requests and tool enquiries as 'custom', the
- * same as a genuine custom requirement. Their details say which they
- * are, so the list and detail view can label them properly. The type
- * filter still files them under Custom.
+ * Company registrations (Pvt Ltd, LLP, …) arrive as 'custom' requests
+ * with this in details.source. The app and the API use the same string.
+ */
+export const REGISTRATION_SOURCE = 'Company Registration';
+
+export function isRegistration(r: {
+  type: string;
+  details?: Record<string, unknown> | null;
+}) {
+  return r.type === 'custom' && r.details?.source === REGISTRATION_SOURCE;
+}
+
+/**
+ * The app sends freelancer requests, tool enquiries and company
+ * registrations as 'custom', the same as a genuine custom requirement.
+ * Their details say which they are, so the list and detail view can
+ * label them properly. The type filter still files them under Custom.
  */
 export function requestTypeMeta(r: {
   type: string;
@@ -46,6 +59,9 @@ export function requestTypeMeta(r: {
 }) {
   if (r.type === 'custom' && r.details?.source === 'Freelancers') {
     return { label: 'Freelancer', color: 'var(--role-freelancer)', emoji: '🎬' };
+  }
+  if (isRegistration(r)) {
+    return { label: 'Registration', color: '#4F46E5', emoji: '🏢' };
   }
   if (r.type === 'custom' && r.details?.tool) {
     return { label: 'Tool', color: 'var(--warn)', emoji: '🧰' };
