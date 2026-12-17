@@ -4,10 +4,18 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { STATUSES, STATUS_META, TYPE_META } from '@/lib/meta';
 
+/**
+ * Search, status and type filters for a request list. `path` is the page
+ * they belong to; the Registrations page reuses them without the types.
+ */
 export default function Filters({
   current,
+  path = '/requests',
+  showTypes = true,
 }: {
   current: Record<string, string | undefined>;
+  path?: string;
+  showTypes?: boolean;
 }) {
   const router = useRouter();
   const [search, setSearch] = useState(current.q || '');
@@ -22,7 +30,7 @@ export default function Filters({
 
     if (value) params.set(key, value);
 
-    router.push(`/requests?${params.toString()}`);
+    router.push(`${path}?${params.toString()}`);
   };
 
   const hasFilters = !!(
@@ -121,26 +129,10 @@ export default function Filters({
         >
           Unassigned
         </Chip>
-      </div>
 
-      {/* Type */}
-      <div className="flex gap-2 overflow-x-auto no-bar pb-0.5 items-center">
-        {Object.entries(TYPE_META).map(([key, meta]) => (
-          <Chip
-            key={key}
-            active={current.type === key}
-            color={meta.color}
-            onClick={() =>
-              setParam('type', current.type === key ? undefined : key)
-            }
-          >
-            {meta.emoji} {meta.label}
-          </Chip>
-        ))}
-
-        {hasFilters && (
+        {!showTypes && hasFilters && (
           <button
-            onClick={() => router.push('/requests')}
+            onClick={() => router.push(path)}
             className="shrink-0 text-[12px] px-3 transition hover:opacity-70"
             style={{ color: 'var(--text-faint)' }}
           >
@@ -148,6 +140,34 @@ export default function Filters({
           </button>
         )}
       </div>
+
+      {/* Type */}
+      {showTypes && (
+        <div className="flex gap-2 overflow-x-auto no-bar pb-0.5 items-center">
+          {Object.entries(TYPE_META).map(([key, meta]) => (
+            <Chip
+              key={key}
+              active={current.type === key}
+              color={meta.color}
+              onClick={() =>
+                setParam('type', current.type === key ? undefined : key)
+              }
+            >
+              {meta.emoji} {meta.label}
+            </Chip>
+          ))}
+
+          {hasFilters && (
+            <button
+              onClick={() => router.push(path)}
+              className="shrink-0 text-[12px] px-3 transition hover:opacity-70"
+              style={{ color: 'var(--text-faint)' }}
+            >
+              Clear all
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
